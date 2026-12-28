@@ -55,20 +55,9 @@ function formatNumber(value, fmt) {
     if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(value % 1_000_000 === 0 ? 0 : 1)}m`;
     return `$${Math.round(value / 1000)}k`;
   }
-  if (fmt === "sci") {
-    if (value === 0) return "0";
-    const exp = Math.round(Math.log10(Math.abs(value)));
-    const mantissa = value / 10 ** exp;
-    const base = Math.abs(mantissa - 1) < 1e-9 ? "10" : `${mantissa.toFixed(1)}×10`;
-    return `${base}${superscript(exp)}`;
-  }
   if (fmt === "pow10") {
-    const exp = Math.round(Math.log10(value));
-    return `10${superscript(exp)}`;
-  }
-  if (fmt === "sciShort") {
     if (value === 1) return "1";
-    return `1e${Math.round(Math.log10(value))}`;
+    return `10${superscript(Math.round(Math.log10(value)))}`;
   }
   if (fmt === "integer") return Math.round(value).toLocaleString("en-US");
   if (fmt === "oneDecimal") return value.toFixed(1);
@@ -79,7 +68,7 @@ function formatNumber(value, fmt) {
 }
 
 function superscript(n) {
-  const map = { "-": "−", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
+  const map = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
   return String(n).split("").map((c) => map[c] ?? c).join("");
 }
 
@@ -202,21 +191,27 @@ export function renderChart(host, spec, opts = {}) {
   host.appendChild(svg);
 
   const titleLines = spec.title
-    ? wrapText(spec.title, Math.max(18, Math.floor((width - 8) / (12.5 * 0.55))))
+    ? wrapText(spec.title, Math.max(18, Math.floor((width - 8) / 7.5)))
     : [];
   const subtitleLines = spec.subtitle
-    ? wrapText(spec.subtitle, Math.max(24, Math.floor((width - 8) / (10.5 * 0.52))))
+    ? wrapText(spec.subtitle, Math.max(18, Math.floor((width - 8) / 6.5)))
     : [];
   const headerHeight =
-    (titleLines.length ? titleLines.length * 14 : 0) +
-    (subtitleLines.length ? subtitleLines.length * 11.5 + 3 : 0) +
+    (titleLines.length ? titleLines.length * 17 : 0) +
+    (subtitleLines.length ? subtitleLines.length * 15 + 3 : 0) +
     10;
 
+  let widestYTick = 0;
+  for (const { y } of s.panels) {
+    for (const tick of y.ticks || []) {
+      widestYTick = Math.max(widestYTick, String(formatNumber(tick, y.format)).length);
+    }
+  }
   const margin = {
-    left: small ? 54 : 58,
-    right: spec.right || (small ? 16 : 20),
-    top: Math.max(46, headerHeight),
-    bottom: 30,
+    left: 29 + widestYTick * 7,
+    right: spec.right || (small ? 20 : 24),
+    top: Math.max(20, headerHeight),
+    bottom: 8,
   };
   const left = margin.left;
   const right = width - margin.right;
@@ -228,13 +223,13 @@ export function renderChart(host, spec, opts = {}) {
   let headerY = 14;
   for (const line of titleLines) {
     svgText(svg, 0, headerY, line, "chart-title");
-    headerY += 14;
+    headerY += 17;
   }
   if (subtitleLines.length) {
     headerY += 2;
     for (const line of subtitleLines) {
       svgText(svg, 0, headerY, line, "chart-subtitle");
-      headerY += 11.5;
+      headerY += 15;
     }
   }
 
@@ -243,14 +238,14 @@ export function renderChart(host, spec, opts = {}) {
   s.panels.forEach((panel, index) => {
     const isLast = index === panelCount - 1;
     const panelTop = margin.top + index * (panelHeight + gap);
-    const labelHeight = panel.label ? 15 : 0;
-    const bottomRoom = isLast ? 32 : 5;
+    const labelHeight = panel.label ? 21 : 0;
+    const bottomRoom = isLast ? 44 : 8;
     const plotTop = panelTop + labelHeight;
     const plotBottom = panelTop + panelHeight - bottomRoom;
     const plotHeight = Math.max(40, plotBottom - plotTop);
 
     if (panel.label) {
-      svgText(svg, left, panelTop + 1, panel.label, "panel-label");
+      svgText(svg, left, panelTop + 12, panel.label, "panel-label");
     }
 
     const clipId = `${uid}-p${index}`;
@@ -289,7 +284,7 @@ export function renderChart(host, spec, opts = {}) {
 
     // Y axis label
     if (panel.y.label) {
-      const yLabelX = small ? 10 : 12;
+      const yLabelX = 12;
       svgText(
         svg,
         yLabelX,
@@ -302,18 +297,24 @@ export function renderChart(host, spec, opts = {}) {
 
     // X ticks and labels
     const xTicks = small && s.x.smallTicks ? s.x.smallTicks : s.x.ticks || [];
-    xTicks.forEach((tick, i) => {
+    let lastTickEnd = -Infinity;
+    xTicks.forEach((tick) => {
       const x = xScale(tick);
       if (x < left - 0.5 || x > right + 0.5) return;
       svgEl("line", { x1: x, x2: x, y1: plotBottom, y2: plotBottom + 4, stroke: COLORS.rule, "stroke-width": 1 }, svg);
       if (isLast) {
-        const label = s.x.tickLabels ? s.x.tickLabels[i] : formatNumber(tick, s.x.format);
-        svgText(svg, x, plotBottom + 16, label, "tick-label", { "text-anchor": "middle" });
+        const label = s.x.tickLabels
+          ? s.x.tickLabels[s.x.ticks.indexOf(tick)]
+          : formatNumber(tick, s.x.format);
+        const halfWidth = String(label).length * 3.5;
+        if (x - halfWidth < lastTickEnd + 5) return;
+        svgText(svg, x, plotBottom + 20, label, "tick-label", { "text-anchor": "middle" });
+        lastTickEnd = x + halfWidth;
       }
     });
 
     if (isLast && s.x.label) {
-      svgText(svg, (left + right) / 2, plotBottom + 30, s.x.label, "axis-label", { "text-anchor": "middle" });
+      svgText(svg, (left + right) / 2, plotBottom + 38, s.x.label, "axis-label", { "text-anchor": "middle" });
     }
 
     // Highlights behind everything

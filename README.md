@@ -1,9 +1,9 @@
 # A Gallery of Diminishing Returns
 
 A single-page gallery of ten research-backed examples of diminishing returns, built from the brief in
-`SPEC.md`. The subtitle is *When is good good enough?* Each entry has one chart, a short finding, a
-visible caveat, study metadata and a link to the paper. The chart opens an expanded view with the study
-setting, limitation, source record, data table and CSV.
+`SPEC.md`. The subtitle is *When is good good enough?* Use **Jump to a study** to choose an example.
+Each entry shows the main finding, a chart, when to stop and what the study cannot tell you.
+Open a chart to read the study details, download the data or move to the next study.
 
 The page chrome follows the compact project-page site bar from `danielpradilla-app-style`: the
 uppercase **Daniel Pradilla** wordmark links to `/projects/`, followed by the project tabs, Blog and
@@ -11,11 +11,9 @@ GitHub. The footer uses the standard Projects / Blog / GitHub row. Typography fo
 Pradilla project chrome: system sans, a 0.8rem/400 uppercase wordmark and 0.8rem/300 navigation
 links, matching the compact project-page site bar.
 
-Every card uses the same 360px chart area. On desktop the two-column grid makes all cards the same
-height, so chart baselines and the per-card author/footer row stay aligned.
-
-The page is static HTML, CSS and JavaScript. It loads no external fonts, analytics or publisher
-requests at runtime.
+The gallery shows two studies per row on desktop and one on smaller screens.
+The page uses Google Analytics. It loads the chart data from this site and contacts publishers
+only when you follow a link.
 
 ## Published
 
@@ -88,9 +86,8 @@ expanded source record on the page.
 ## Verification performed
 
 - 1440 × 900 and 390 × 844 viewports checked in Chromium.
-- All ten card charts use the same 360px frame; at desktop widths the two-column grid gives every
-  card the same height. Title blocks and chart starts are aligned per row by matching the title and
-  header heights, and the author / Read the paper footer row has a consistent 47px height.
+- All ten charts use a 360px frame in the gallery. On desktop, headings, charts and paper links
+  line up within each row.
 - The compact site bar follows the sibling project-page pattern: Daniel Pradilla → `/projects/`,
   project tabs, Blog, GitHub, with a native details menu below 620px. The footer uses the standard
   Projects / Blog / GitHub row.

@@ -204,8 +204,9 @@ RESEARCH = [
     [2011, 15.24], [2012, 16.37], [2013, 17.28], [2014, 18.14],
 ]
 
-SCALING = [[round(10 ** (e / 20), 8), round((3.1e8 / 10 ** (e / 20)) ** 0.05, 4)]
+SCALING = [[10 ** (e / 20), round((3.1e8 / 10 ** (e / 20)) ** 0.05, 4)]
            for e in range(-160, 1, 2)]
+assert all(a[0] < b[0] for a, b in zip(SCALING, SCALING[1:]))
 
 
 def main():

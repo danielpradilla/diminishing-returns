@@ -1,5 +1,5 @@
-import { entries } from "../data/entries.js?v=4";
-import { renderChart } from "./charts.js?v=4";
+import { entries } from "../data/entries.js?v=5";
+import { renderChart } from "./charts.js?v=5";
 
 const byId = new Map(entries.map((entry) => [entry.id, entry]));
 
@@ -60,103 +60,77 @@ function csvHref(csv) {
   return `data:text/csv;charset=utf-8,${encodeURIComponent(text)}`;
 }
 
-function chartHeight(entry, width, expanded) {
-  const research = entry.id === "research-productivity";
-  const aspect = research ? 0.74 : 0.52;
-  const min = expanded ? (research ? 500 : 360) : research ? (width < 470 ? 390 : 350) : width < 470 ? 270 : 255;
-  const max = expanded ? (research ? 640 : 520) : research ? 470 : 360;
-  return Math.round(Math.max(min, Math.min(max, width * aspect)));
+function findingText(entry) {
+  return typeof entry.finding === "function" ? entry.finding(state[entry.id]) : entry.finding;
+}
+
+function studyLabel(entry) {
+  return `${String(entry.index).padStart(2, "0")} · ${escapeHtml(entry.section)}`;
 }
 
 function renderEntryChart(entry, host, expanded) {
   if (!host) return;
   const width = Math.max(260, Math.round(host.clientWidth || 560));
-  const measured = Math.round(host.getBoundingClientRect().height);
-  const height = expanded
-    ? chartHeight(entry, width, true)
-    : Math.max(240, measured || 356);
-  renderChart(host, entry.chart(state[entry.id]), { width, height });
+  const spec = entry.chart(state[entry.id]);
+  let height = host.clientHeight;
+  if (expanded) {
+    height = spec.panels
+      ? Math.min(640, Math.max(500, width * 0.74))
+      : Math.min(520, Math.max(400, width * 0.52));
+  } else {
+    spec.title = "";
+    spec.subtitle = "";
+  }
+  renderChart(host, spec, { width, height });
 }
 
 function entryCard(entry) {
   const st = state[entry.id];
   const controls = entry.controlsHtml(st, "card-");
-  const output = entry.outputHtml(st);
+  const concept = document.getElementById(entry.concept).textContent;
   return `
     <article class="entry" id="${entry.id}" aria-labelledby="${entry.id}-title">
       <header class="entry-head">
         <p class="entry-kicker">
-          <span>${String(entry.index).padStart(2, "0")} · ${escapeHtml(entry.section)}</span>
-          <a class="fragment" href="#${entry.id}" aria-label="Link to ${escapeHtml(entry.title)}">#</a>
+          <a href="#${entry.id}" aria-label="Link to ${escapeHtml(entry.section)}">${studyLabel(entry)}</a>
+          <span>${escapeHtml(concept)}</span>
         </p>
         <h2 id="${entry.id}-title">${escapeHtml(entry.title)}</h2>
-        <p class="entry-dek">${escapeHtml(entry.dek)}</p>
+        <p class="finding" data-finding="${entry.id}" aria-live="polite">${escapeHtml(findingText(entry))}</p>
       </header>
 
       <figure class="chart-figure">
         <div class="chart-frame">
           <div class="chart-canvas" id="chart-${entry.id}"></div>
-          <button class="chart-hit" type="button" data-open="${entry.id}" aria-label="Enlarge chart: ${escapeHtml(entry.title)}"></button>
         </div>
         <figcaption>
-          <span><strong>${escapeHtml(entry.provenance.reconstruction)}.</strong> ${escapeHtml(entry.provenance.figure)}.</span>
-          <button type="button" class="figcaption-action" data-open="${entry.id}">Enlarge chart</button>
+          <span>${escapeHtml(entry.caption)}</span>
+          <button type="button" class="figcaption-action" data-open="${entry.id}" aria-haspopup="dialog" aria-label="Enlarge chart: ${escapeHtml(entry.section)}">Enlarge chart</button>
         </figcaption>
       </figure>
 
-      ${controls ? `<div class="chart-controls" id="controls-${entry.id}">${controls}</div>` : ""}
-      ${output ? `<div data-output-host="${entry.id}">${output}</div>` : ""}
-
       <div class="entry-body">
-        <p class="finding">${escapeHtml(entry.finding)}</p>
-        <p class="comparison">${escapeHtml(entry.comparison)}</p>
-        <p class="caveat"><span class="caveat-label">Caveat</span>${escapeHtml(entry.caveat)}</p>
+        ${controls ? `<div class="chart-controls">${controls}</div>` : ""}
+        <p class="stopping"><strong>When to stop:</strong> ${escapeHtml(entry.stopping)}</p>
+        <p class="caveat"><strong>Limit:</strong> ${escapeHtml(entry.caveat)}</p>
       </div>
 
       <footer class="entry-meta">
-        <span class="authors">${escapeHtml(entry.authors)} (${entry.year})</span>
-        <span class="meta-dot" aria-hidden="true">·</span>
-        <span>${escapeHtml(entry.studyTypeShort || entry.studyType)}</span>
-        <span class="entry-actions">
-          <a href="${entry.paperUrl}" target="_blank" rel="noopener noreferrer">Read the paper <span aria-hidden="true">↗</span></a>
-        </span>
+        <div><span class="authors">${escapeHtml(entry.authors)} (${entry.year})</span>
+          ${escapeHtml(entry.studyTypeShort || entry.studyType)}</div>
+        <a href="${entry.paperUrl}" target="_blank" rel="noopener noreferrer">Read the paper <span aria-hidden="true">↗</span></a>
       </footer>
     </article>
   `;
 }
 
 function renderGallery() {
+  document.getElementById("study-links").innerHTML = entries
+    .map((entry) => `<a href="#${entry.id}">${studyLabel(entry)}</a>`)
+    .join("");
   gallery.innerHTML = entries.map(entryCard).join("");
   for (const entry of entries) {
     renderEntryChart(entry, document.getElementById(`chart-${entry.id}`), false);
-  }
-}
-
-function alignEntryHeaders() {
-  const entries = [...document.querySelectorAll(".entry")];
-  for (const entry of entries) {
-    const head = entry.querySelector(".entry-head");
-    const title = entry.querySelector(".entry-head h2");
-    if (head) head.style.minHeight = "";
-    if (title) title.style.minHeight = "";
-  }
-  if (window.innerWidth <= 980) return;
-
-  for (let i = 0; i < entries.length; i += 2) {
-    const pair = entries
-      .slice(i, i + 2)
-      .map((entry) => ({
-        head: entry.querySelector(".entry-head"),
-        title: entry.querySelector(".entry-head h2"),
-      }))
-      .filter((item) => item.head && item.title);
-    if (pair.length < 2) continue;
-
-    const titleHeight = Math.ceil(Math.max(...pair.map((item) => item.title.getBoundingClientRect().height)));
-    for (const item of pair) item.title.style.minHeight = `${titleHeight}px`;
-
-    const headHeight = Math.ceil(Math.max(...pair.map((item) => item.head.getBoundingClientRect().height)));
-    for (const item of pair) item.head.style.minHeight = `${headHeight}px`;
   }
 }
 
@@ -166,7 +140,7 @@ function renderProvenance() {
     .map(
       (entry) => `
         <tr>
-          <td><a href="#${entry.id}">${String(entry.index).padStart(2, "0")} · ${escapeHtml(entry.section)}</a></td>
+          <td><a href="#${entry.id}">${studyLabel(entry)}</a></td>
           <td>${escapeHtml(entry.journal)}</td>
           <td>${escapeHtml(entry.provenance.figure)}</td>
           <td>${escapeHtml(entry.provenance.reconstruction)}</td>
@@ -194,7 +168,6 @@ function sourceRecord(entry) {
 
 function dialogHtml(entry, st) {
   const controls = entry.controlsHtml(st, "dialog-");
-  const output = entry.outputHtml(st);
   const csv = entry.csv(st);
   const table = entry.table(st);
   const related = entry.related
@@ -206,13 +179,18 @@ function dialogHtml(entry, st) {
   return `
     <header class="dialog-head">
       <div>
-        <p class="eyebrow">Entry ${String(entry.index).padStart(2, "0")} · ${escapeHtml(entry.section)} · ${entry.year}</p>
+        <p class="eyebrow">${studyLabel(entry)} · ${entry.year}</p>
         <h2 id="dialog-title">${escapeHtml(entry.title)}</h2>
       </div>
       <button class="dialog-close" type="button" data-close aria-label="Close the expanded chart">
         <span>Close</span><span class="x" aria-hidden="true">×</span>
       </button>
     </header>
+
+    <nav class="dialog-paging" aria-label="Browse studies">
+      <button type="button" data-step="-1" ${entry.index === 1 ? "disabled" : ""}>Previous study</button>
+      <button type="button" data-step="1" ${entry.index === entries.length ? "disabled" : ""}>Next study</button>
+    </nav>
 
     <div class="dialog-chart">
       <figure class="chart-figure">
@@ -226,7 +204,6 @@ function dialogHtml(entry, st) {
       controls
         ? `<div class="dialog-controls">
              <div class="chart-controls">${controls}</div>
-             ${output ? `<div data-output-host="${entry.id}">${output}</div>` : ""}
            </div>`
         : ""
     }
@@ -234,7 +211,7 @@ function dialogHtml(entry, st) {
     <div class="dialog-copy">
       <section>
         <h3>Finding</h3>
-        <p>${escapeHtml(entry.finding)}</p>
+        <p data-finding="${entry.id}" aria-live="polite">${escapeHtml(findingText(entry))}</p>
         <p>${escapeHtml(entry.comparison)}</p>
         ${related}
       </section>
@@ -251,11 +228,11 @@ function dialogHtml(entry, st) {
       <section>
         <h3>Limitation</h3>
         <p>${escapeHtml(entry.limitation)}</p>
-        <p><strong>Does not establish:</strong> ${escapeHtml(entry.notEstablished)}</p>
+        <p>${escapeHtml(entry.notEstablished)}</p>
       </section>
 
       <section>
-        <h3>Stopping point</h3>
+        <h3>When to stop</h3>
         <p>${escapeHtml(entry.stopping)}</p>
       </section>
 
@@ -272,7 +249,7 @@ function dialogHtml(entry, st) {
           ${dataLink}
           <a data-dialog-csv href="${csvHref(csv)}" download="${csv.filename}">Download plotted data (CSV)</a>
         </div>
-        <p class="dialog-note">Values are the same in the card and the expanded view. The CSV contains the plotted series, including approximate digitized values where the source record says so.</p>
+        <p class="dialog-note">The CSV file includes all plotted values. Values read from a published chart are estimates.</p>
       </section>
     </div>
   `;
@@ -281,12 +258,12 @@ function dialogHtml(entry, st) {
 function openDialog(id, trigger) {
   const entry = byId.get(id);
   if (!entry) return;
-  if (dialog.open) dialog.close();
+  if (!dialog.open) lastTrigger = trigger;
   currentDialogId = id;
-  lastTrigger = trigger || document.activeElement;
   dialogContent.innerHTML = dialogHtml(entry, state[id]);
+  dialogContent.scrollTop = 0;
   document.documentElement.classList.add("dialog-open");
-  dialog.showModal();
+  if (!dialog.open) dialog.showModal();
   const host = document.getElementById(`dialog-chart-${id}`);
   renderEntryChart(entry, host, true);
   const close = dialog.querySelector(".dialog-close");
@@ -302,7 +279,10 @@ function syncControls(entryId) {
   for (const el of document.querySelectorAll(`[data-entry="${entryId}"]`)) {
     if (el.tagName === "SELECT") {
       if (el.dataset.control === "fuel-start") el.value = String(st.start);
-      if (el.dataset.control === "fuel-end") el.value = String(st.end);
+      if (el.dataset.control === "fuel-end") {
+        for (const option of el.options) option.disabled = Number(option.value) <= st.start;
+        el.value = String(st.end);
+      }
     }
     if (el.tagName === "INPUT" && el.type === "range" && el.dataset.control === "amdahl-s") {
       el.value = String(st.s);
@@ -318,10 +298,12 @@ function syncControls(entryId) {
     button.setAttribute("aria-pressed", active ? "true" : "false");
   }
   for (const node of document.querySelectorAll(`[data-value="${entryId}"]`)) {
-    node.textContent = st.s.toFixed(2);
+    node.textContent = `${Math.round(st.s * 100)}%`;
   }
-  for (const host of document.querySelectorAll(`[data-output-host="${entryId}"]`)) {
-    host.innerHTML = byId.get(entryId).outputHtml(st);
+  const entry = byId.get(entryId);
+  if (typeof entry.finding === "function") {
+    const text = findingText(entry);
+    for (const node of document.querySelectorAll(`[data-finding="${entryId}"]`)) node.textContent = text;
   }
 }
 
@@ -346,8 +328,10 @@ function refreshEntry(entryId) {
 function handleControl(entryId, control, value) {
   const st = state[entryId];
   if (!st) return;
-  if (control === "fuel-start") st.start = Number(value);
-  else if (control === "fuel-end") st.end = Number(value);
+  if (control === "fuel-start") {
+    st.start = Number(value);
+    st.end = Math.max(st.end, st.start + 1);
+  } else if (control === "fuel-end") st.end = Number(value);
   else if (control === "steps-group") st.group = value;
   else if (control === "income-scale" || control === "scaling-scale") st.scale = value;
   else if (control === "amdahl-s") st.s = Number(value);
@@ -365,6 +349,13 @@ document.addEventListener("click", (event) => {
 
   if (event.target.closest("[data-close]")) {
     closeDialog();
+    return;
+  }
+
+  const step = event.target.closest("[data-step]");
+  if (step) {
+    const current = byId.get(currentDialogId);
+    openDialog(entries[current.index - 1 + Number(step.dataset.step)].id);
     return;
   }
 
@@ -403,14 +394,18 @@ dialog.addEventListener("close", () => {
   document.documentElement.classList.remove("dialog-open");
   currentDialogId = null;
   dialogContent.innerHTML = "";
-  if (lastTrigger && typeof lastTrigger.focus === "function") lastTrigger.focus();
+  lastTrigger?.focus({ preventScroll: true });
   lastTrigger = null;
 });
 
 function scrollToHash() {
   const id = decodeURIComponent(window.location.hash.replace(/^#/, ""));
-  if (!id) return;
   const target = document.getElementById(id);
+  const section = target?.closest("#provenance, #method")?.id || "gallery";
+  for (const link of document.querySelectorAll('.dp-navbar a[href^="#"]')) {
+    if (link.hash === `#${section}`) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  }
   if (target) target.scrollIntoView({ block: "start" });
 }
 
@@ -425,20 +420,23 @@ window.addEventListener("resize", () => {
       const entry = byId.get(currentDialogId);
       renderEntryChart(entry, document.getElementById(`dialog-chart-${entry.id}`), true);
     }
-    alignEntryHeaders();
   }, 140);
 });
 
 window.addEventListener("hashchange", scrollToHash);
 
-for (const link of document.querySelectorAll(".dp-navbar-menu nav a")) {
-  link.addEventListener("click", () => {
-    const menu = link.closest("details");
-    if (menu) menu.open = false;
+for (const menu of document.querySelectorAll(".dp-navbar-menu, .study-index")) {
+  menu.addEventListener("click", (event) => {
+    if (event.target.closest("a")) menu.open = false;
+  });
+  menu.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && menu.open) {
+      menu.open = false;
+      menu.querySelector("summary").focus();
+    }
   });
 }
 
 renderGallery();
-alignEntryHeaders();
 renderProvenance();
 window.setTimeout(scrollToHash, 0);

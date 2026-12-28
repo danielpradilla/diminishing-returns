@@ -12,7 +12,7 @@
   </script>
   <title>A Gallery of Diminishing Returns</title>
   <meta name="description" content="Ten research-backed examples of diminishing returns, with charts rebuilt from published data, coefficients, equations and digitized figures.">
-  <link rel="stylesheet" href="styles.css?v=13">
+  <link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body>
   <a class="skip-link" href="#gallery">Skip to the gallery</a>
@@ -40,107 +40,81 @@
 
   <main id="top">
     <section class="dp-project-header" aria-labelledby="page-title">
-      <p class="eyebrow">A gallery of ten studies</p>
       <h1 id="page-title">A Gallery of Diminishing Returns</h1>
       <p class="tagline">When is good good enough?</p>
     </section>
     <div class="intro-block">
       <p class="intro">
-        More can help. But the next hour, dollar, or unit of effort often buys less than the last.
-        These studies show where gains shrink, where they flatten, and why deciding when to stop
-        depends on what you value.
+        The next hour or dollar often buys less than the last. These ten studies show how much less.
       </p>
-      <p class="concept-strip" role="group" aria-label="Four concepts used in the gallery">
-        <a href="#concepts">Diminishing gains</a>
-        <span aria-hidden="true">·</span>
-        <a href="#concepts">Plateaus</a>
-        <span aria-hidden="true">·</span>
-        <a href="#concepts">Reversals</a>
-        <span aria-hidden="true">·</span>
-        <a href="#concepts">Cost-dependent optima</a>
-      </p>
-      <p class="masthead-meta">Ten entries · 1967–2025 · Charts rebuilt from data, coefficients, equations and published figures</p>
+      <nav class="concept-strip" aria-label="Example charts by concept">
+        <a href="#fuel-economy">Diminishing gains</a>
+        <a href="#daily-steps">Plateau</a>
+        <a href="#working-hours">Reversal</a>
+        <a href="#nitrogen-fertilizer">Costs and benefits</a>
+      </nav>
+      <details class="study-index" id="studies">
+        <summary>Jump to a study</summary>
+        <nav aria-label="Study index" id="study-links"></nav>
+      </details>
     </div>
 
     <noscript>
-      <p class="noscript-note">This gallery draws its charts with JavaScript. Enable JavaScript to see the ten entries. The source records, paper links and reconstruction notes are listed in the page source and in the method section.</p>
+      <p class="noscript-note">Turn on JavaScript to see the studies and charts.</p>
     </noscript>
 
     <section id="gallery" class="gallery" aria-label="The ten entries"></section>
 
     <section id="method" class="method" aria-labelledby="method-title">
       <div class="method-head">
-        <p class="eyebrow">Method</p>
         <h2 id="method-title">How to read the charts</h2>
-        <p>
-          Each chart answers one question. The values come from a published dataset, a published
-          equation or fitted coefficient, or a figure that has been digitized. The label on every
-          source record says which. Nothing here is a screenshot, and no data points, confidence
-          bands or optimal thresholds have been invented.
-        </p>
+        <p>Open any chart to see the study, its limits and the numbers behind it.</p>
       </div>
 
       <div class="method-grid">
         <div class="method-block" id="concepts">
-          <h3>Four different claims</h3>
+          <h3>Four ways the results can change</h3>
           <dl class="definition-list">
-            <dt>Diminishing gains</dt>
-            <dd>The outcome keeps improving, but each equal increment of input produces less improvement.</dd>
-            <dt>Plateau</dt>
-            <dd>Additional improvement is small or hard to distinguish from uncertainty.</dd>
-            <dt>Reversal</dt>
-            <dd>Additional input worsens the measured outcome.</dd>
-            <dt>Cost-dependent optimum</dt>
-            <dd>The stopping point depends on prices, costs, goals or alternatives, not on the curve alone.</dd>
+            <dt id="gains">Diminishing gains</dt>
+            <dd>Each extra unit helps less than the one before.</dd>
+            <dt id="plateau">Plateau</dt>
+            <dd>The gain is small or too hard to measure.</dd>
+            <dt id="reversal">Reversal</dt>
+            <dd>Doing more makes the result worse.</dd>
+            <dt id="cost">Costs and benefits</dt>
+            <dd>The best point to stop depends on what the next gain is worth and what it costs.</dd>
           </dl>
         </div>
 
         <div class="method-block">
-          <h3>Reconstruction labels</h3>
+          <h3>Where the numbers come from</h3>
           <dl class="definition-list">
             <dt>Published data</dt>
-            <dd>Values come from the authors' data file or published table. Any transformation is stated.</dd>
-            <dt>Published coefficients / equation</dt>
-            <dd>The curve is computed from a fitted model or formula printed in the paper.</dd>
+            <dd>The authors shared a file or a table of results.</dd>
+            <dt>Published formula or model</dt>
+            <dd>The chart uses the formula or the values the authors fitted to their data.</dd>
             <dt>Digitized figure</dt>
-            <dd>Coordinates were read from the published figure at high resolution. These values are approximate, and the source record gives the reading error.</dd>
+            <dd>These values are estimates read from a published chart. The source notes give the margin of error.</dd>
           </dl>
         </div>
 
         <div class="method-block">
-          <h3>A bend is not an optimum</h3>
-          <p>
-            A curve that visibly flattens does not, by itself, establish where anyone should stop.
-            An optimum requires a comparison of marginal gains with marginal costs, and those costs
-            differ across people and settings. For several entries the honest answer is
-            <em>no single stopping point established</em>.
-          </p>
-          <p>
-            Research productivity over time, theoretical bottlenecks and experimental comparisons
-            are related examples, not interchangeable estimates of one marginal production function.
-            Each is explained on its own terms.
-          </p>
+          <h3>When to stop</h3>
+          <p>A flatter curve can still mean a useful gain. Compare that gain with what else you can do with the same time or money.</p>
+          <p>The studies use different methods. A computer model, a historical trend and a controlled experiment answer different questions.</p>
         </div>
 
         <div class="method-block">
           <h3>Uncertainty and limits</h3>
-          <p>
-            Confidence intervals or standard errors are preserved where the source reports them.
-            Digitized bands are approximate, and overlap in the original figure can make one band's
-            limits uncertain; this is stated in the entry. Where the original does not report
-            uncertainty, none is drawn.
-          </p>
-          <p>
-            The page loads only local files. Publisher sites are not contacted at runtime. Sources
-            were checked on 26 October 2026, and the version used for each figure is recorded below.
-          </p>
+          <p>Confidence bands and error bars show how precise the estimates are. The captions explain what each shaded area means.</p>
+          <p>The chart data are stored on this site. The page uses Google Analytics. It does not contact publishers until you follow a link.</p>
         </div>
       </div>
 
       <div class="provenance" id="provenance">
         <div class="provenance-head">
           <h3>Source and reconstruction record</h3>
-          <p>The ten entries in page order. “Approximate” marks digitized values.</p>
+          <p>Choose a study to return to its chart.</p>
         </div>
         <div class="table-shell" tabindex="0" role="region" aria-label="Source and reconstruction record">
           <table>
@@ -175,6 +149,6 @@
     <div class="dialog-scroll" id="dialog-content"></div>
   </dialog>
 
-  <script type="module" src="js/app.js?v=9"></script>
+  <script type="module" src="js/app.js?v=10"></script>
 </body>
 </html>

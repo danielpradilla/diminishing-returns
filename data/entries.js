@@ -8,7 +8,7 @@ import {
   nitrogen,
   research,
   scaling,
-} from "./chart-data.js?v=3";
+} from "./chart-data.js?v=4";
 
 const GALLERY_URL = "https://www.pnas.org/doi/10.1073/pnas.2208661120";
 
@@ -31,13 +31,13 @@ function amdahlSpec(state) {
   for (let n = 1; n <= 100; n += 1) data.push([n, speedup(n, s)]);
   return {
     title: "Speedup over one processor",
-    subtitle: `Theoretical model: speedup = 1 / (s + (1 − s) / N). Current serial fraction s = ${s.toFixed(2)}.`,
+    subtitle: `Model for a fixed workload. ${(s * 100).toFixed(0)}% cannot run in parallel.`,
     description: `Line chart of theoretical speedup against processor count for a serial fraction of ${s.toFixed(2)}. The limit is ${limit.toFixed(2)} times.`,
     x: {
       domain: [1, 100],
       ticks: [1, 10, 25, 50, 75, 100],
       smallTicks: [1, 10, 50, 100],
-      label: "Number of processors, N",
+      label: "Processors",
     },
     y: {
       domain: [0, yMax],
@@ -56,7 +56,7 @@ function amdahlSpec(state) {
     refs: [
       {
         y: limit,
-        label: `limit = 1/s = ${limit.toFixed(1)}×`,
+        label: `Limit: ${limit.toFixed(1)}×`,
         labelAnchor: "end",
       },
     ],
@@ -65,9 +65,9 @@ function amdahlSpec(state) {
         x: 10,
         y: speedup(10, s),
         text: `${speedup(10, s).toFixed(2)}× at 10`,
-        dx: -6,
-        dy: -8,
-        anchor: "end",
+        dx: 8,
+        dy: 16,
+        anchor: "start",
         marker: true,
         color: "accent",
       },
@@ -76,7 +76,7 @@ function amdahlSpec(state) {
         y: speedup(100, s),
         text: `${speedup(100, s).toFixed(2)}× at 100`,
         dx: -6,
-        dy: 14,
+        dy: 24,
         anchor: "end",
         marker: true,
         color: "accent",
@@ -90,8 +90,8 @@ function stepsSpec(state) {
   const d = steps[group];
   const label = group === "older" ? "60 and older" : "under 60";
   return {
-    title: `Hazard ratio by daily steps, ${label}`,
-    subtitle: `Reference = ${number(d.ref)} steps/day (hazard ratio 1.0). Shaded band: 95% CI, digitized.`,
+    title: `Mortality and daily steps, ${label}`,
+    subtitle: "Curve and 95% confidence band traced from the published chart.",
     description: `Line chart with a 95% confidence band showing all-cause mortality hazard ratio against daily steps for adults ${label}. The curve flattens after about ${d.plateau[0].toLocaleString()} to ${d.plateau[1].toLocaleString()} steps.`,
     x: {
       domain: [0, 16000],
@@ -101,23 +101,23 @@ function stepsSpec(state) {
       format: "integer",
     },
     y: {
-      domain: [0.2, 2.2],
-      ticks: [0.2, 0.3, 0.5, 0.7, 1, 1.5, 2],
+      domain: [0.24, 2.55],
+      ticks: [0.3, 0.5, 0.7, 1, 1.5, 2],
       scale: "log",
       label: "Hazard ratio (log scale)",
       format: "oneDecimal",
     },
-    bands: [{ data: d.band, color: "blue" }],
+    bands: [{ data: d.band.map(([x, hi, lo]) => [x, lo, hi]), color: "blue" }],
     highlights: [
       {
         x0: d.plateau[0],
         x1: d.plateau[1],
-        label: "authors' plateau range",
+        label: "Plateau range",
       },
     ],
     refs: [
-      { y: 1, label: "reference = 1.0" },
-      { x: d.ref, label: `${number(d.ref)} steps reference`, labelY: "bottom" },
+      { y: 1 },
+      { x: d.ref, label: `Baseline: ${number(d.ref)} steps`, labelY: "bottom" },
     ],
     series: [
       { data: d.hr, type: "line", color: "blue", width: 2.3 },
@@ -126,7 +126,7 @@ function stepsSpec(state) {
       {
         x: 16000,
         y: d.hr[d.hr.length - 1][1],
-        text: `HR ≈ ${d.hr[d.hr.length - 1][1].toFixed(2)}`,
+        text: `≈${d.hr[d.hr.length - 1][1].toFixed(2)}`,
         dx: -4,
         dy: 14,
         anchor: "end",
@@ -159,10 +159,10 @@ function incomeSpec(state) {
     };
   });
   return {
-    title: "Happiness by income category and quantile",
-    subtitle: "Axis shown 45–82. Quantiles within 15 income categories; $100k marked.",
+    title: "Happiness by household income",
+    subtitle: "Percentiles in 15 income groups. The dashed line marks $100,000.",
     description: "Five quantile curves of self-reported happiness against annual household income. The 15th percentile flattens above $100,000 while the 85th percentile continues to rise.",
-    right: log ? 42 : 46,
+    right: log ? 34 : 24,
     x: {
       domain: log ? [10000, 700000] : [0, 660000],
       scale: log ? "log" : "linear",
@@ -170,7 +170,7 @@ function incomeSpec(state) {
         ? [10000, 20000, 50000, 100000, 200000, 500000]
         : [0, 100000, 200000, 300000, 400000, 500000, 600000],
       smallTicks: log
-        ? [10000, 50000, 100000, 300000, 700000]
+        ? [10000, 30000, 100000, 300000, 700000]
         : [0, 200000, 400000, 600000],
       label: log ? "Household income (log scale)" : "Household income (linear scale)",
       format: "currencyK",
@@ -185,21 +185,21 @@ function incomeSpec(state) {
     series,
     annotations: [
       {
-        x: 170000,
-        y: 55.4,
-        text: "15th percentile: flat above $100k",
+        x: 625000,
+        y: 47.5,
+        text: "Nearly flat above $100k",
         dx: 0,
-        dy: 0,
-        anchor: "start",
+        dy: 6,
+        anchor: "end",
         color: "accent",
       },
       {
-        x: 180000,
+        x: 625000,
         y: 80.2,
-        text: "85th percentile: still rising",
+        text: "Still rising above $100k",
         dx: 0,
         dy: 0,
-        anchor: "start",
+        anchor: "end",
         color: "accent",
       },
     ],
@@ -210,14 +210,13 @@ function nitrogenSpec() {
   const c = nitrogen.continuous;
   const s = nitrogen.soybean;
   return {
-    title: "Yield change as nitrogen is cut below the economic optimum",
-    subtitle: "Negative values are yield losses. Quadratic fits with 95% confidence bands; dots are 379 site-years.",
+    title: "Maize yield after nitrogen cuts",
+    subtitle: "Change from the most profitable rate. Bands show 95% confidence intervals for mean yield change.",
     description: "Scatter and quadratic fits showing that each additional kilogram of nitrogen reduction costs progressively more maize yield. Continuous maize loses more yield than maize-soybean at the same reduction.",
-    right: 92,
     x: {
       domain: [0, 250],
       ticks: [0, 50, 100, 150, 200, 250],
-      label: "N reduction toward environmental optimum (kg/ha)",
+      label: "Nitrogen cut (kg/ha)",
       format: "integer",
     },
     y: {
@@ -238,21 +237,21 @@ function nitrogenSpec() {
         type: "line",
         color: "blue",
         width: 2.2,
-        label: { x: 242.5, y: -62.66, text: "Continuous maize", dx: -5, dy: 15, anchor: "end", accent: true },
+        label: { text: "Continuous maize", dx: -4, dy: 22, anchor: "end", accent: true },
       },
       {
         data: s.curve.map(([x, mean]) => [x, mean]),
         type: "line",
         color: "gray",
         width: 1.9,
-        label: { x: 150, y: -20.06, text: "Maize–soybean", dx: -5, dy: -8, anchor: "end" },
+        label: { x: 250, y: -11, text: "Maize–soybean", dx: -4, dy: 0, anchor: "end" },
       },
     ],
     annotations: [
       {
         x: 8,
-        y: -3,
-        text: "100 kg N/ha less: −19% vs −12%",
+        y: -92,
+        text: "100 kg/ha cut: −19% vs. −12%",
         dx: 0,
         dy: 0,
         anchor: "start",
@@ -265,14 +264,14 @@ function scalingSpec(state) {
   const log = state.scale === "log";
   return {
     title: "Test loss against adjusted training compute",
-    subtitle: "Published power-law fit L = (3.1×10⁸ / C_min)^0.050, C_min in PF-days. The line is a fit, not scattered observations.",
+    subtitle: "The line shows the published model, not individual training runs.",
     description: "Line chart of the published power-law fit between adjusted training compute and test loss. Loss falls steeply at first and then more slowly; each doubling of compute lowers loss by about 3.4 percent.",
     x: {
       domain: log ? [1e-8, 1] : [0, 1],
       scale: log ? "log" : "linear",
       ticks: log ? [1e-8, 1e-6, 1e-4, 1e-2, 1] : [0, 0.25, 0.5, 0.75, 1],
       label: log ? "Adjusted compute (PF-days; log)" : "Adjusted compute (PF-days; linear)",
-      format: log ? "sciShort" : (value) => (value === 0 ? "0" : value === 1 ? "1" : String(value)),
+      format: log ? "pow10" : String,
     },
     y: {
       domain: [0, 8],
@@ -298,9 +297,9 @@ function scalingSpec(state) {
     brackets: log
       ? [
           {
-            x0: 0.01,
-            x1: 0.02,
-            y: 4.3,
+            x0: 0.001,
+            x1: 0.002,
+            y: 4.7,
             text: "−3.4% per doubling",
           },
         ]
@@ -311,23 +310,23 @@ function scalingSpec(state) {
 function researchSpec() {
   return {
     title: "Research effort and chip-density growth, 1971–2014",
-    subtitle: "Top: effective researchers, indexed to 1971. Bottom: annual growth rate of chip density, drawn as the paper's constant 35%.",
+    subtitle: "Research effort is estimated. The paper assumes 35% growth each year.",
     description: "Two stacked panels sharing a year axis. Effective semiconductor research effort rises about 18-fold from 1971 to 2014, while chip-density growth remains at about 35 percent per year.",
     panelGap: 20,
     x: {
       domain: [1970, 2015],
-      ticks: [1970, 1975, 1980, 1985, 1990, 1995, 2000, 2005, 2010, 2015],
-      smallTicks: [1970, 1980, 1990, 2000, 2010, 2015],
+      ticks: [1970, 1980, 1990, 2000, 2010, 2015],
+      smallTicks: [1970, 1985, 2000, 2015],
       label: "Year",
       format: "year",
     },
     panels: [
       {
-        label: "Effective number of researchers (1971 = 1)",
+        label: "Research effort (1971 = 1)",
         y: {
           domain: [0, 20],
           ticks: [0, 5, 10, 15, 20],
-          label: "Index (1971 = 1)",
+          label: "Index",
           format: "integer",
         },
         series: [{ data: research, type: "line", color: "blue", width: 2.1 }],
@@ -337,7 +336,7 @@ function researchSpec() {
         ],
       },
       {
-        label: "Chip-density growth rate",
+        label: "Chip-density growth (assumed)",
         y: {
           domain: [0, 40],
           ticks: [0, 10, 20, 30, 40],
@@ -353,7 +352,7 @@ function researchSpec() {
             y: 35,
             text: "35%/year",
             dx: 0,
-            dy: -7,
+            dy: 17,
             anchor: "start",
             color: "accent",
           },
@@ -366,19 +365,25 @@ function researchSpec() {
 export const entries = [
   {
     id: "fuel-economy",
+    caption: "Shading shows the MPG range you chose.",
     index: 1,
     section: "Fuel economy",
-    title: "The same MPG gain saves less fuel later",
-    dek: "Input: fuel economy in miles per US gallon. Outcome: gasoline burned over a fixed 10,000 miles.",
-    finding:
-      "A car at 12 MPG burns 833 gallons per 10,000 miles; at 14 MPG it burns 714. That 2 MPG gain saves 119 gallons. The same 2 MPG gain at 28→30 saves 24 gallons, and a much larger 12 MPG gain at 28→40 saves 107.",
+    title: "Each extra mile per gallon saves less fuel",
+    concept: "gains",
+    finding(state) {
+      const { start, end } = state;
+      const saved = 10000 / start - 10000 / end;
+      const percent = (1 - start / end) * 100;
+      return `Going from ${start} to ${end} MPG saves ${integer(saved)} gallons (${oneDecimal(percent)}%) per 10,000 miles.`;
+    },
     comparison:
-      "A 2 MPG improvement at the inefficient end saves about five times as much fuel as the same 2 MPG improvement at the efficient end. Gallons per mile, not miles per gallon, is the quantity that matters.",
+      "Over 10,000 miles, 12 to 14 MPG saves about 119 gallons, while 28 to 30 MPG saves about 24 gallons.",
     caveat:
-      "The calculation fixes distance at 10,000 miles and ignores the engineering cost of raising MPG, upstream emissions and how the car is driven.",
+      "This calculation leaves out driving conditions and the emissions from producing fuel.",
     authors: "Richard P. Larrick and Jack B. Soll",
     year: 2008,
     studyType: "Behavioral experiments plus an exact arithmetic relationship",
+    studyTypeShort: "Experiments and calculation",
     paperTitle: "The MPG Illusion",
     journal: "Science 320(5883): 1593–1594",
     paperUrl: "https://pdodds.w3.uvm.edu/files/papers/others/2008/larrick2008a.pdf",
@@ -394,7 +399,7 @@ export const entries = [
     notEstablished:
       "No MPG threshold at which further improvement stops mattering. The value of an increment depends on the starting MPG and on the cost of the upgrade.",
     stopping:
-      "No single stopping point. At low MPG, small gains save more fuel; the right stopping point depends on what the improvement costs.",
+      "Compare the cost of the upgrade with the money you save on fuel.",
     provenance: {
       figure: "First-page graph, Science, 20 June 2008, p. 1593",
       reconstruction: "Equation",
@@ -406,19 +411,11 @@ export const entries = [
     chart(state) {
       const start = state.start;
       const end = state.end;
-      const valid = end > start;
-      const saved = valid ? 10000 / start - 10000 / end : 0;
-      const startGal = Math.round(10000 / start);
-      const endGal = Math.round(10000 / end);
-      const readout = valid
-        ? `${start}→${end} = ${Math.round(saved)} gal`
-        : "Choose ending MPG above starting MPG";
+      const saved = Math.round(10000 / start - 10000 / end);
       return {
         title: "Gallons burned over 10,000 miles",
-        subtitle: "Exact calculation: 10,000 ÷ fuel economy. The shaded band is your selected interval.",
-        description: valid
-          ? `A convex curve showing that fuel burned falls steeply at low MPG and slowly at high MPG. The selected interval from ${start} to ${end} MPG saves about ${Math.round(saved)} gallons per 10,000 miles.`
-          : "A convex curve showing that fuel burned falls steeply at low MPG and slowly at high MPG. The selected interval is invalid because the ending MPG is not higher than the starting MPG.",
+        subtitle: "Fuel use is 10,000 ÷ MPG. Shading marks your selected range.",
+        description: `Fuel use falls fastest at low MPG. Going from ${start} to ${end} MPG saves about ${saved} gallons per 10,000 miles.`,
         right: 26,
         x: {
           domain: [10, 60],
@@ -430,58 +427,47 @@ export const entries = [
         y: {
           domain: [0, 1000],
           ticks: [0, 200, 400, 600, 800, 1000],
-          label: "Gallons / 10,000 miles",
+          label: "US gallons per 10,000 miles",
           format: "integer",
         },
-        highlights: valid
-          ? [{ x0: start, x1: end, color: "rgba(47,95,127,0.12)", edges: true }]
-          : [],
+        highlights: [{ x0: start, x1: end, color: "rgba(47,95,127,0.12)", edges: true }],
         series: [{ data: fuel, type: "line", color: "blue", width: 2.2 }],
         brackets: [
-          { x0: 28, x1: 30, y: 210, text: "28→30: 24 gal" },
+          { x0: 28, x1: 30, y: 190, text: "28→30: 24 gal" },
           { x0: 28, x1: 40, y: 450, text: "28→40: 107 gal" },
         ],
         annotations: [
           {
             x: 60,
-            y: 960,
-            text: readout,
+            y: 925,
+            text: `${start}→${end}: ${saved} gal saved`,
             dx: -4,
             dy: 0,
             anchor: "end",
-            color: valid ? "accent" : "warning",
+            color: "accent",
           },
           { x: 40, y: 250, text: "250 gal", dx: 5, dy: -8, anchor: "start", marker: true },
         ],
       };
     },
     controlsHtml(state, prefix = "card-") {
-      const options = (selected) =>
-        Array.from({ length: 51 }, (_, i) => i + 10)
-          .map((mpg) => `<option value="${mpg}"${mpg === selected ? " selected" : ""}>${mpg} MPG</option>`)
+      const options = (selected, first, min) =>
+        Array.from({ length: 50 }, (_, i) => i + first)
+          .map((mpg) => `<option value="${mpg}"${mpg < min ? " disabled" : ""}${mpg === selected ? " selected" : ""}>${mpg} MPG</option>`)
           .join("");
       return `
         <div class="control">
           <label for="${prefix}fuel-start-${this.id}">Starting MPG</label>
-          <select id="${prefix}fuel-start-${this.id}" data-entry="${this.id}" data-control="fuel-start">${options(state.start)}</select>
+          <select id="${prefix}fuel-start-${this.id}" data-entry="${this.id}" data-control="fuel-start">${options(state.start, 10, 10)}</select>
         </div>
         <div class="control">
           <label for="${prefix}fuel-end-${this.id}">Ending MPG</label>
-          <select id="${prefix}fuel-end-${this.id}" data-entry="${this.id}" data-control="fuel-end">${options(state.end)}</select>
+          <select id="${prefix}fuel-end-${this.id}" data-entry="${this.id}" data-control="fuel-end">${options(state.end, 11, state.start + 1)}</select>
         </div>
         <div class="control">
-          <span class="control-label">Preset</span>
-          <button type="button" class="text-button" data-entry="${this.id}" data-action="fuel-preset">Compare 28→40 MPG</button>
+          <button type="button" class="text-button" data-entry="${this.id}" data-action="fuel-preset">Compare 28 to 40 MPG</button>
         </div>
       `;
-    },
-    outputHtml(state) {
-      const saved = 10000 / state.start - 10000 / state.end;
-      const pct = (saved / (10000 / state.start)) * 100;
-      if (state.end <= state.start) {
-        return `<span class="control-output" data-output="${this.id}"><strong>Ending MPG must be higher than starting MPG.</strong></span>`;
-      }
-      return `<span class="control-output" data-output="${this.id}"><strong>${Math.round(saved)} gallons saved</strong> per 10,000 miles (${pct.toFixed(1)}% less fuel).</span>`;
     },
     table() {
       const rows = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60].map((mpg) => [
@@ -500,19 +486,21 @@ export const entries = [
 
   {
     id: "working-hours",
+    caption: "Estimated weekly output from factory records.",
     index: 2,
     section: "Working hours",
-    title: "Extra hours stop producing proportional output",
-    dek: "Input: weekly hours worked. Outcome: fitted weekly output in the munitions factories studied.",
+    title: "Longer hours, little extra output",
+    concept: "reversal",
     finding:
-      "In the fitted spline, output rises roughly in proportion to hours up to 49 hours, then flattens. Fitted output is about 6,713 units at 56 hours and 6,701 at 70 hours, a difference of 0.2%.",
+      "Estimated output was almost the same at 56 and 70 hours a week. The difference was just 0.2%.",
     comparison:
-      "The first 7 hours beyond the 49-hour knot add about 660 units of fitted output. The last 7 hours, from 63 to 70, add none and slightly reduce it.",
+      "In the fitted curve, the first seven hours after 49 add about 660 units; the last seven, from 63 to 70, slightly reduce output.",
     caveat:
-      "The data are weekly observations from British munitions workers in 1914–1918, mostly women. The fitted decline at very long hours depends on the quadratic specification and is not a modern office-work threshold.",
+      "The records come from British munitions factories in 1914–1918. The size of the drop depends on the model.",
     authors: "John Pencavel",
     year: 2015,
     studyType: "Historical observational production data",
+    studyTypeShort: "Historical factory records",
     paperTitle: "The Productivity of Working Hours",
     journal: "The Economic Journal 125(589): 2052–2076",
     paperUrl: "https://epflicht.ulb.uni-bonn.de/download/pdf/149173",
@@ -528,7 +516,7 @@ export const entries = [
     notEstablished:
       "No universal weekly-hours cutoff. The fitted maximum near 63 hours is specific to this sample and should not be read as a recommended workweek.",
     stopping:
-      "No general stopping point. The fitted curve peaks near 63 hours in this sample, but the decline is model-dependent and the setting is historical.",
+      "The model peaks near 63 hours. That is not a recommended workweek.",
     provenance: {
       figure: "Figure 4, 2014 working-paper version, p. 46; Table 4, column (ii), p. 37",
       reconstruction: "Published coefficients",
@@ -540,11 +528,11 @@ export const entries = [
     chart() {
       return {
         title: "Fitted weekly output against weekly hours",
-        subtitle: "Spline with a knot at 49 hours (Table 4, column ii); baseline output at 24 hours = 2,900.",
+        subtitle: "The model changes slope at 49 hours. Output starts at 2,900 units at 24 hours.",
         description: "A fitted curve rising linearly to 49 weekly hours, then flattening. Fitted output at 56 hours is about 6,713 units and at 70 hours about 6,701.",
         x: {
           domain: [24, 72],
-          ticks: [24, 30, 35, 40, 45, 49, 55, 60, 65, 70, 72],
+          ticks: [24, 30, 35, 40, 49, 55, 60, 65, 72],
           smallTicks: [24, 35, 49, 60, 72],
           label: "Weekly hours",
           format: "integer",
@@ -552,19 +540,19 @@ export const entries = [
         y: {
           domain: [2400, 7400],
           ticks: [2400, 3400, 4400, 5400, 6400, 7400],
-          label: "Fitted output (units)",
+          label: "Estimated weekly output (units)",
           format: "integer",
         },
-        refs: [{ x: 49, label: "49 h knot" }],
+        refs: [{ x: 49 }],
         series: [{ data: hours, type: "line", color: "blue", width: 2.2 }],
         annotations: [
           {
             x: 56,
             y: 6712.7,
             text: "56 h: 6,713",
-            dx: 6,
-            dy: -9,
-            anchor: "start",
+            dx: 0,
+            dy: -22,
+            anchor: "middle",
             marker: true,
             color: "accent",
           },
@@ -572,8 +560,8 @@ export const entries = [
             x: 70,
             y: 6701,
             text: "70 h: 6,701",
-            dx: -6,
-            dy: 15,
+            dx: -4,
+            dy: 26,
             anchor: "end",
             marker: true,
             color: "accent",
@@ -582,9 +570,6 @@ export const entries = [
       };
     },
     controlsHtml() {
-      return "";
-    },
-    outputHtml() {
       return "";
     },
     table() {
@@ -608,19 +593,25 @@ export const entries = [
 
   {
     id: "daily-steps",
+    caption: "Approximate curve. The blue band shows the 95% confidence interval.",
     index: 3,
     section: "Daily steps",
-    title: "The mortality association flattens at higher step counts",
-    dek: "Input: steps per day. Outcome: adjusted hazard ratio for all-cause mortality, with 95% confidence bands.",
-    finding:
-      "In the pooled spline, the mortality hazard falls steeply at low step counts and then flattens. The authors place the plateau at about 6,000–8,000 steps per day for adults 60 and older and 8,000–10,000 for younger adults.",
+    title: "The link between steps and a lower risk of death weakens",
+    concept: "plateau",
+    finding(state) {
+      const group = state.group === "younger" ? "younger" : "older";
+      const [low, high] = steps[group].plateau;
+      const label = group === "younger" ? "adults under 60" : "adults 60 and older";
+      return `For ${label}, the curve levels off around ${number(low)}–${number(high)} steps a day.`;
+    },
     comparison:
-      "For adults 60 and older, moving from 3,000 steps (the reference) to 5,000 steps is associated with a hazard ratio near 0.63. Moving from 11,000 to 13,000 changes it only from about 0.43 to 0.40.",
+      "A hazard ratio of 1 means the same death rate as the group at the baseline step count. Lower values mean a lower rate.",
     caveat:
-      "Observational cohorts, not a randomized trial. Residual confounding, reverse causality (illness reduces steps) and differences in device wear remain possible. Mortality is only one outcome.",
+      "The study cannot prove that walking caused the difference. Illness can also limit how far people walk.",
     authors: "Amanda E. Paluch et al.",
     year: 2022,
     studyType: "Meta-analysis of 15 prospective cohorts; 47,471 adults, 3,013 deaths",
+    studyTypeShort: "Analysis of cohort studies",
     paperTitle: "Daily steps and all-cause mortality: a meta-analysis of 15 international cohorts",
     journal: "The Lancet Public Health 7(3): e219–e228",
     paperUrl: "https://discovery.ucl.ac.uk/id/eprint/10170017/1/1-s2.0-S2468266721003029-main.pdf",
@@ -636,7 +627,7 @@ export const entries = [
     notEstablished:
       "No causal step target and no sharp threshold. The plateau is a broad range, and the confidence bands do not exclude continued small declines.",
     stopping:
-      "No single stopping point established. The association flattens over a broad range; individual targets depend on baseline activity, health and what else the time could buy.",
+      "The study found no exact target. Your health and current activity matter.",
     provenance: {
       figure: "Figure 3, p. e224",
       reconstruction: "Digitized figure (approximate)",
@@ -660,14 +651,11 @@ export const entries = [
         </div>
       `;
     },
-    outputHtml() {
-      return "";
-    },
     table(state) {
       const group = state.group === "younger" ? "younger" : "older";
       return {
         columns: ["Steps/day", "HR", "Lower 95%", "Upper 95%"],
-        rows: steps[group].band.map(([x, lo, hi], i) => [
+        rows: steps[group].band.map(([x, hi, lo], i) => [
           x.toLocaleString("en-US"),
           steps[group].hr[i][1].toFixed(3),
           lo.toFixed(3),
@@ -681,7 +669,7 @@ export const entries = [
         filename: `daily-steps-${group}.csv`,
         rows: [
           ["steps_per_day", "hazard_ratio", "ci_lower", "ci_upper"],
-          ...steps[group].band.map(([x, lo, hi], i) => [x, steps[group].hr[i][1], lo, hi]),
+          ...steps[group].band.map(([x, hi, lo], i) => [x, steps[group].hr[i][1], lo, hi]),
         ],
       };
     },
@@ -689,19 +677,21 @@ export const entries = [
 
   {
     id: "practice-retention",
+    caption: "Bars show one standard error on either side of the average.",
     index: 4,
     section: "Practice and retention",
-    title: "Extra practice in one sitting did not improve later recall",
-    dek: "Input: practice problems solved in one session, 3 or 9. Outcome: test accuracy one and four weeks later.",
+    title: "Extra practice did not improve recall",
+    concept: "plateau",
     finding:
-      "Students who solved 9 problems averaged 69% correct after one week and 28% after four weeks. Students who solved 3 averaged 67% and 27%. The extra six problems produced no detectable retention advantage.",
+      "Students who solved nine problems scored about the same as those who solved three, both one and four weeks later.",
     comparison:
-      "The 2-point and 1-point differences are smaller than the plotted standard errors. In the separate spacing experiment, distributing the same 10 problems across two sessions raised four-week accuracy from 32% to 64%.",
+      "Accuracy differed by 2 points after one week and 1 point after four. In a separate experiment, spreading 10 problems across two sessions raised four-week accuracy from 32% to 64%.",
     caveat:
-      "One mathematical procedure and 88 analyzed undergraduates. A nonsignificant difference does not establish equivalence, and the result does not create a universal three-repetition rule.",
+      "The comparison covered 88 students learning one math skill. A small benefit is still possible.",
     authors: "Doug Rohrer and Kelli Taylor",
     year: 2006,
     studyType: "Two randomized learning experiments; 216 students",
+    studyTypeShort: "Randomized learning experiments",
     paperTitle: "The Effects of Overlearning and Distributed Practice on the Retention of Mathematics Knowledge",
     journal: "Applied Cognitive Psychology 20(9): 1209–1224",
     paperUrl: "https://files.eric.ed.gov/fulltext/ED505642.pdf",
@@ -717,7 +707,7 @@ export const entries = [
     notEstablished:
       "No evidence that six extra problems helped here, and no proof that 3 is optimal. The spacing comparison is a separate experiment with a different manipulation.",
     stopping:
-      "No additional-retention benefit was detected from 3 to 9 problems in this experiment. The efficient stopping point may be near mastery, but one study cannot set it.",
+      "Six more problems in one sitting made little difference here. Other skills can take more practice.",
     provenance: {
       figure: "Figure 1D, p. 13 of the ERIC version",
       reconstruction: "Published labels and digitized standard errors",
@@ -728,15 +718,15 @@ export const entries = [
     },
     chart() {
       return {
-        title: "Test accuracy after massed practice",
-        subtitle: "Means with ±1 standard error. Two retention intervals, two practice amounts; no line is drawn between conditions.",
+        title: "Test accuracy after one practice session",
+        subtitle: "Dots show averages. Error bars extend one standard error above and below.",
         description: "Four points with error bars comparing 9 and 3 practice problems at one-week and four-week tests. The two practice amounts differ by 2 percentage points at one week and 1 point at four weeks.",
-        right: 78,
+        panelLabel: "9 practice problems (solid) · 3 (open)",
         x: {
-          domain: [0.4, 2.6],
+          domain: [0.25, 2.75],
           ticks: [1, 2],
           tickLabels: ["1 week", "4 weeks"],
-          label: "Retention interval",
+          label: "Time since practice",
         },
         y: {
           domain: [0, 100],
@@ -749,31 +739,27 @@ export const entries = [
             data: practice.hi.points,
             type: "points",
             color: "blue",
-            offsetX: -0.055,
+            offsetX: -0.1,
             error: true,
-            label: { x: 2.055, y: 28, text: "9 problems", dx: 9, dy: 4, anchor: "start" },
+            fill: "solid",
           },
           {
             data: practice.lo.points,
             type: "points",
             color: "gray",
-            offsetX: 0.055,
+            offsetX: 0.1,
             error: true,
-            label: { x: 2.055, y: 27, text: "3 problems", dx: 9, dy: 17, anchor: "start" },
           },
         ],
         annotations: [
-          { x: 0.945, y: 69, text: "69%", dx: -7, dy: -7, anchor: "end" },
-          { x: 1.055, y: 67, text: "67%", dx: -7, dy: 13, anchor: "end" },
-          { x: 1.945, y: 28, text: "28%", dx: -7, dy: -7, anchor: "end" },
-          { x: 2.055, y: 27, text: "27%", dx: -7, dy: 13, anchor: "end" },
+          { x: 0.9, y: 69, text: "69%", dx: -8, dy: 4, anchor: "end" },
+          { x: 1.1, y: 67, text: "67%", dx: 8, dy: 4, anchor: "start" },
+          { x: 1.9, y: 28, text: "28%", dx: -8, dy: 4, anchor: "end" },
+          { x: 2.1, y: 27, text: "27%", dx: 8, dy: 4, anchor: "start" },
         ],
       };
     },
     controlsHtml() {
-      return "";
-    },
-    outputHtml() {
       return "";
     },
     table() {
@@ -801,20 +787,21 @@ export const entries = [
 
   {
     id: "protein-training",
+    caption: "The band shows the 95% confidence interval for the bend.",
     index: 5,
-    section: "Protein and resistance training",
-    title: "The protein plateau is an estimate, not a hard ceiling",
-    dek: "Input: total protein intake. Outcome: change in fat-free mass during resistance training.",
+    section: "Protein and training",
+    title: "The protein plateau is uncertain",
+    concept: "plateau",
     finding:
-      "The segmental meta-regression estimates a breakpoint at 1.62 g/kg/day (95% CI 1.03–2.20). Below it, each additional g/kg/day is associated with about 1.75 kg more fat-free mass; above it, the fitted line is flat.",
+      "The model shows little extra gain in fat-free mass above 1.62 g of protein per kg of body weight per day.",
     comparison:
-      "The breakpoint interval spans more than a twofold range of intakes. The analysis reports p = 0.079, so the breakpoint is not statistically significant at the conventional 0.05 level.",
+      "The estimated breakpoint ranges from 1.03 to 2.20 g/kg/day at 95% confidence; p = 0.079.",
     caveat:
-      "The breakpoint comes from 42 study arms and 723 participants, a subset of the 49 trials and 1,863 participants in the review. It is not a universal ceiling or an individual prescription.",
+      "The estimate comes from 42 groups. The evidence for a bend was weak (p = 0.079).",
     authors: "Robert W. Morton et al.",
     year: 2018,
     studyType: "Systematic review and meta-analysis of 49 trials; breakpoint analysis of 42 arms",
-    studyTypeShort: "Systematic review and meta-analysis",
+    studyTypeShort: "Review of trials",
     paperTitle:
       "A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults",
     journal: "British Journal of Sports Medicine 52(6): 376–384",
@@ -831,7 +818,7 @@ export const entries = [
     notEstablished:
       "No universal protein ceiling. The estimate does not establish an individual target, and the review's overall supplementation benefit is a separate result.",
     stopping:
-      "A model-based plateau, not a hard stopping point. Requirements and costs vary, and the 95% interval is wide.",
+      "The study does not set a daily limit for any one person.",
     provenance: {
       figure: "Figure 5, p. 376",
       reconstruction: "Digitized scatter and published fit",
@@ -843,7 +830,7 @@ export const entries = [
     chart() {
       return {
         title: "Fat-free mass change against total protein intake",
-        subtitle: "Segmental linear fit (slope 1.75). Shaded band: 95% CI for the breakpoint. Dots: 39 visible study arms.",
+        subtitle: "Shading shows the 95% confidence interval for where the fitted line flattens.",
         description: "Scatter plot with a rising fitted line that flattens at a protein intake of 1.62 grams per kilogram per day. The 95 percent interval for the breakpoint runs from 1.03 to 2.20.",
         right: 34,
         x: {
@@ -856,7 +843,7 @@ export const entries = [
         y: {
           domain: [-2, 4],
           ticks: [-2, -1, 0, 1, 2, 3, 4],
-          label: "Change in FFM (kg)",
+          label: "Fat-free mass change (kg)",
           format: "integer",
         },
         highlights: [
@@ -868,12 +855,12 @@ export const entries = [
         ],
         annotations: [
           {
-            x: 1.62,
+            x: 2.42,
             y: 1.6,
-            text: "fitted plateau",
-            dx: 7,
-            dy: -8,
-            anchor: "start",
+            text: "Fitted plateau",
+            dx: 0,
+            dy: 16,
+            anchor: "end",
             color: "accent",
           },
           {
@@ -887,10 +874,10 @@ export const entries = [
           },
           {
             x: 0.72,
-            y: 3.4,
-            text: "95% CI 1.03–2.20",
+            y: 3.72,
+            text: "95% CI: 1.03–2.20",
             dx: 0,
-            dy: 0,
+            dy: 16,
             anchor: "start",
             color: "warning",
           },
@@ -898,9 +885,6 @@ export const entries = [
       };
     },
     controlsHtml() {
-      return "";
-    },
-    outputHtml() {
       return "";
     },
     table() {
@@ -924,20 +908,21 @@ export const entries = [
 
   {
     id: "income-wellbeing",
+    caption: "Survey scores by income. The dashed line marks $100,000.",
     index: 6,
     section: "Income and well-being",
-    title: "Smaller gains per dollar do not imply one happiness ceiling",
-    dek: "Input: annual pre-tax household income. Outcome: self-reported emotional well-being on a 0–100 scale, by quantile.",
+    title: "Income has no single happiness ceiling",
+    concept: "gains",
     finding:
-      "Across 33,391 employed US adults, well-being rises with log income. Above about $100,000, the least-happy 15% is nearly flat while the happiest 85% continues to rise. The middle quantiles also continue upward, more slowly.",
+      "Above about $100,000, the 15th percentile of happiness is nearly flat while the 85th percentile continues to rise.",
     comparison:
-      "From $15,000 to $95,000, the 15th percentile rises about 3.3 points; from $112,500 to $625,000 it rises less than 1 point. Over the same upper range, the 85th percentile rises about 2.4 points.",
+      "From $112,500 to $625,000, the 15th percentile rises less than 1 point and the 85th rises about 2.4 points.",
     caveat:
-      "Observational and cross-sectional. The sample is employed US adults with incomes above $10,000; the overall association is weak; dollars are historical; quantile curves are not the trajectories of fixed individuals.",
+      "The study compared US workers in 2009–2015. It did not follow people as their pay changed.",
     authors: "Matthew A. Killingsworth, Daniel Kahneman and Barbara Mellers",
     year: 2023,
     studyType: "Observational experience-sampling reanalysis; 33,391 employed US adults",
-    studyTypeShort: "Experience-sampling reanalysis",
+    studyTypeShort: "Reanalysis of self-reports",
     paperTitle: "Income and emotional well-being: A conflict resolved",
     journal: "PNAS 120(10): e2208661120",
     paperUrl: GALLERY_URL,
@@ -952,9 +937,9 @@ export const entries = [
     limitation:
       "Selective sample, weak overall association, historical dollar values and no causal identification. The quantile curves describe people in income categories, not the same people followed over time.",
     notEstablished:
-      "No single happiness ceiling. The flattening is confined to the least-happy group; other quantiles rise, and a later reanalysis in a different specification finds a higher plateau.",
+      "No single happiness ceiling. The 15th-percentile curve flattens while other percentiles rise; a later reanalysis finds a higher plateau.",
     stopping:
-      "No single income stopping point. The answer differs by quantile and by what the money is expected to buy.",
+      "No single income marks the point where happiness stops rising for everyone.",
     provenance: {
       figure: "Figure 2; data from OSF project qye4a",
       reconstruction: "Published data",
@@ -977,9 +962,6 @@ export const entries = [
           </div>
         </div>
       `;
-    },
-    outputHtml() {
-      return "";
     },
     table() {
       return {
@@ -1006,19 +988,21 @@ export const entries = [
 
   {
     id: "nitrogen-fertilizer",
+    caption: "Field results and fitted curves. Bands show 95% confidence intervals.",
     index: 7,
     section: "Nitrogen fertilizer",
-    title: "Deeper fertilizer cuts cost progressively more yield",
-    dek: "Input: reduction in nitrogen rate from the economic optimum toward the environmental optimum. Outcome: change in grain yield.",
+    title: "Larger fertilizer cuts cost more of the harvest",
+    concept: "cost",
     finding:
-      "Each additional kg N/ha cut costs progressively more yield. Cutting 100 kg N/ha below the economic optimum is associated with about a 19% yield loss in continuous maize and 12% in maize–soybean.",
+      "Cutting nitrogen by 100 kg per hectare below the most profitable rate cost about 19% of the maize harvest, or 12% with soybean rotation.",
     comparison:
-      "The first 50 kg N/ha of reduction costs about 8% in continuous maize; the next 50 costs about 11% more. The curve steepens rather than flattening.",
+      "For continuous maize, the first 50 kg per hectare cut costs about 8% of yield; the next 50 costs about 11% more.",
     caveat:
-      "Environmental losses are partly simulated; the environmental optimum depends on assigned costs of leaching and emissions, weather, location and rotation. The quadratics are descriptive.",
+      "The researchers estimated some nitrogen losses. Soil and weather vary by farm.",
     authors: "Mitchell E. Baum et al.",
     year: 2025,
     studyType: "Synthesis of long-term field experiments and modeling; 379 site-years",
+    studyTypeShort: "Field trials and modeling",
     paperTitle: "The optimum nitrogen fertilizer rate for maize in the US Midwest is increasing",
     journal: "Nature Communications 16: 404",
     paperUrl: "https://www.nature.com/articles/s41467-024-55314-7",
@@ -1034,7 +1018,7 @@ export const entries = [
     notEstablished:
       "No single optimal nitrogen rate. Maximum yield, maximum farm profit and an environmental-cost optimum are different objectives.",
     stopping:
-      "Cost-dependent. The stopping point is the economic optimum, the environmental optimum or a policy-weighted compromise; the chart does not choose one.",
+      "Weigh lost farm income against the cost of nitrogen pollution.",
     provenance: {
       figure: "Figure 5, p. 4",
       reconstruction: "Published data and recomputed quadratic fits",
@@ -1047,9 +1031,6 @@ export const entries = [
       return nitrogenSpec();
     },
     controlsHtml() {
-      return "";
-    },
-    outputHtml() {
       return "";
     },
     table() {
@@ -1078,16 +1059,19 @@ export const entries = [
 
   {
     id: "parallel-computing",
+    caption: "Amdahl’s model. The dashed line marks the speed limit.",
     index: 8,
     section: "Parallel computing",
-    title: "More processors cannot remove the serial bottleneck",
-    dek: "Input: number of processors. Outcome: speedup over one processor for a fixed workload with serial fraction s.",
-    finding:
-      "With 10% of the workload serial (the default), 10 processors give about 5.26× speedup and 100 give 9.17×. The limit is 10×, no matter how many processors are added.",
+    title: "Some work must run one step at a time",
+    concept: "gains",
+    finding(state) {
+      const { s } = state;
+      return `The model predicts ${speedup(10, s).toFixed(2)}× speed at 10 processors and ${speedup(100, s).toFixed(2)}× at 100, with a limit of ${oneDecimal(1 / s)}×.`;
+    },
     comparison:
-      "At that default, going from 1 to 10 processors recovers 5.26 of the 10× ceiling. Going from 10 to 100 recovers only another 3.91×, despite ten times the hardware.",
+      "At the default 10% serial share, increasing from 10 to 100 processors adds about 3.91 times the speed of one processor.",
     caveat:
-      "A theoretical model with fixed workload, ideal parallelization and no communication or scheduling overhead. The serial fraction is illustrative; real workloads change with problem size.",
+      "The model keeps the task the same and ignores the time processors spend coordinating.",
     authors: "Gene M. Amdahl",
     year: 1967,
     studyType: "Theoretical argument",
@@ -1106,7 +1090,7 @@ export const entries = [
     notEstablished:
       "No universal processor count. The limit is set by the serial fraction; as s approaches zero, the finite limit disappears.",
     stopping:
-      "The practical stopping point is cost-dependent. Each additional processor buys a smaller speedup, and hardware and energy costs are outside the model.",
+      "Compare the value of the time saved with the cost of extra hardware and power.",
     provenance: {
       figure: "Equation reconstruction, not the paper's Figure 1",
       reconstruction: "Equation",
@@ -1121,13 +1105,10 @@ export const entries = [
     controlsHtml(state, prefix = "card-") {
       return `
         <div class="control">
-          <label for="${prefix}amdahl-s-${this.id}">Serial fraction, s = <span data-value="${this.id}">${state.s.toFixed(2)}</span></label>
+          <label for="${prefix}amdahl-s-${this.id}">Work that must run in sequence: <span data-value="${this.id}">${Math.round(state.s * 100)}%</span></label>
           <input id="${prefix}amdahl-s-${this.id}" type="range" min="0.05" max="0.50" step="0.01" value="${state.s}" data-entry="${this.id}" data-control="amdahl-s">
         </div>
       `;
-    },
-    outputHtml(state) {
-      return `<span class="control-output" data-output="${this.id}">10 processors: ${speedup(10, state.s).toFixed(2)}× · 100 processors: ${speedup(100, state.s).toFixed(2)}× · limit ${(1 / state.s).toFixed(1)}×</span>`;
     },
     table(state) {
       return {
@@ -1148,19 +1129,21 @@ export const entries = [
 
   {
     id: "ai-training",
+    caption: "Model estimate. Lower loss means better predictions.",
     index: 9,
     section: "AI training",
-    title: "More training compute buys smaller loss reductions",
-    dek: "Input: adjusted training compute in PF-days. Outcome: test loss on a language-modeling task.",
+    title: "More computing power buys smaller gains",
+    concept: "gains",
     finding:
-      "The published fit L = (3.1×10⁸ / C_min)^0.050 implies that each doubling of compute lowers loss by about 3.4%. At 1 PF-day the fit gives a loss of about 2.66; at 0.5 PF-day, about 2.72.",
+      "In this model, doubling the computation used for training cuts prediction loss by about 3.4%.",
     comparison:
-      "A 100-fold increase in compute lowers the fitted loss by about 21%; a 1,000-fold increase lowers it by about 29%. The exponent is small, so large compute increases buy modest loss reductions.",
+      "A 100-fold increase in compute reduces fitted loss by about 21%; a 1,000-fold increase reduces it by about 29%.",
     caveat:
-      "Loss is not usefulness, revenue or safety. The fit is historical and conditional on the paper's architectures, data and training assumptions. Adjusted compute C_min is not wall-clock training time.",
+      "These estimates apply to the models tested. Better predictions do not guarantee a safer or more useful system.",
     authors: "Jared Kaplan et al.",
     year: 2020,
     studyType: "Computational experiments and fitted scaling relationships",
+    studyTypeShort: "Computational experiments",
     paperTitle: "Scaling Laws for Neural Language Models",
     journal: "arXiv:2001.08361v1",
     paperUrl: "https://arxiv.org/html/2001.08361v1",
@@ -1171,13 +1154,13 @@ export const entries = [
       "Transformer language models trained on WebText, with the compute fit spanning more than eight orders of magnitude of C_min.",
     setting: "Language-model pretraining; no human participants.",
     method:
-      "Power-law fit of test loss on adjusted compute: L(C_min) = (C_c / C_min)^α with C_c = 3.1×10⁸ PF-days and α = 0.050. The curve is Equation 1.3, not a scatter of experimental runs.",
+      "A PF-day is the work a computer does at one quadrillion calculations per second for a day. The curve uses Equation 1.3: L(C_min) = (3.1×10⁸ / C_min)^0.050, with C_min in PF-days.",
     limitation:
       "The fit is not a forecast for all current systems and omits architecture changes, data quality and inference cost. The figure's displayed adjusted fit uses 2.3×10⁸ rather than 3.1×10⁸, a difference of about 1.5% in loss.",
     notEstablished:
       "No optimal compute budget and no point at which more compute is useless. The fitted curve continues to decline within the observed range.",
     stopping:
-      "No stopping point from this fit alone. The decision depends on the value of lower loss versus the cost of compute.",
+      "Compare the value of better predictions with the extra training cost.",
     provenance: {
       figure: "Equation 1.3 and Figure 13",
       reconstruction: "Equation",
@@ -1201,9 +1184,6 @@ export const entries = [
         </div>
       `;
     },
-    outputHtml() {
-      return "";
-    },
     table() {
       const values = [1e-8, 1e-7, 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1];
       return {
@@ -1224,19 +1204,21 @@ export const entries = [
 
   {
     id: "research-productivity",
+    caption: "Chip density measures how many components fit in a given area.",
     index: 10,
     section: "Research productivity",
-    title: "Sustaining the same growth took much more research effort",
-    dek: "Input: year. Outcomes: effective number of semiconductor researchers and the annual growth rate of chip density.",
+    title: "Keeping up the same pace took more research",
+    concept: "gains",
     finding:
-      "Effective research effort rose about 18-fold from 1971 to 2014 while chip-density growth stayed near 35% per year. The paper's implied research productivity fell by the same factor of 18, or about 6.8% per year.",
+      "Research effort grew about 18-fold from 1971 to 2014. The study assumes chip density grew 35% each year.",
     comparison:
-      "In 1971, one unit of effective research effort was associated with 35% annual density growth. By 2014, 18 units were associated with the same 35%.",
+      "Under that assumption, implied research productivity fell about 18-fold, or 6.8% per year.",
     caveat:
-      "Effective researchers are estimated by deflating R&D spending by high-skilled wages, not by counting people. Measurement, spillovers and composition changes matter. The flat growth line is the paper's constant 35% assumption, not a year-by-year series.",
+      "The researchers used spending and wages to estimate effort. They did not count people.",
     authors: "Nicholas Bloom, Charles I. Jones, John Van Reenen and Michael Webb",
     year: 2020,
     studyType: "Historical economic measurement across several domains",
+    studyTypeShort: "Historical economic analysis",
     paperTitle: "Are Ideas Getting Harder to Find?",
     journal: "American Economic Review 110(4): 1104–1144",
     paperUrl: "https://web.stanford.edu/~chadj/IdeaPF.pdf",
@@ -1252,7 +1234,7 @@ export const entries = [
     notEstablished:
       "Not the causal effect of hiring one more scientist, and not a case for stopping research. It measures declining research productivity at the aggregate level.",
     stopping:
-      "No stopping point. The result describes how much effort is needed to sustain a constant growth rate, not whether the research should continue.",
+      "The study measures effort. It does not say whether the gains justify the cost.",
     provenance: {
       figure: "Figure 4, p. 1118; Table 1 baseline",
       reconstruction: "Digitized figure",
@@ -1265,9 +1247,6 @@ export const entries = [
       return researchSpec();
     },
     controlsHtml() {
-      return "";
-    },
-    outputHtml() {
       return "";
     },
     table() {
